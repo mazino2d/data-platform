@@ -61,7 +61,7 @@ models:
       - name: source
         tests:
           - accepted_values:
-              values: ["trigger", "schedule", "campaign"]
+              values: ["trigger", "schedule", "campaign", "system"]
       - name: result
         tests:
           - accepted_values:

@@ -23,8 +23,10 @@ sends AS (
 opens AS (
     SELECT
         event_date AS day,
-        COALESCE(REGEXP_EXTRACT(result, r'^(trigger|schedule|campaign)_.+$'), 'unknown') AS source,  -- noqa: RF04
-        COALESCE(REGEXP_EXTRACT(result, r'^(?:trigger|schedule|campaign)_(.+)$'), 'unknown') AS source_key,
+        -- noqa: disable=RF04
+        COALESCE(REGEXP_EXTRACT(result, r'^(trigger|schedule|campaign|system)_.+$'), 'unknown') AS source,
+        -- noqa: enable=RF04
+        COALESCE(REGEXP_EXTRACT(result, r'^(?:trigger|schedule|campaign|system)_(.+)$'), 'unknown') AS source_key,
         COUNT(*) AS opens
     FROM {{ ref("fct_usage_events") }}
     WHERE event_kind = 'op' AND event_name = 'op_notification_opened'
