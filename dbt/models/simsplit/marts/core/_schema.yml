@@ -34,8 +34,9 @@ models:
         tests: [not_null]
   - name: fct_crm_sends
     description: >
-      One row per push the crm service tried to send (R-9), kept indefinitely. send_id is a hash
-      of the message ID, which embeds group IDs; uid stays after the account is deleted.
+      One row per push the crm service tried to send (R-9), one per device of each recipient,
+      kept indefinitely. send_id hashes the message ID (which embeds group IDs), uid and device;
+      uid stays after the account is deleted.
     columns:
       - name: send_id
         tests: [unique, not_null]

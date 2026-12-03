@@ -24,7 +24,7 @@ models:
     description: "Groups, expenses and settlements created per week."
   - name: metrics_notifications
     description: >
-      Pushes per day, source (trigger, schedule, campaign; unknown for opens from builds that
+      Pushes per day, source (trigger, schedule, campaign, system; unknown for opens from builds that
       logged the category) and source_id: send results, distinct recipients of any attempt,
       opens on that day, open rate (opens / sent) and invalid-token rate (invalid_token / sends).
     tests:
