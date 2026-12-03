@@ -10,5 +10,6 @@ SELECT
     uid,
     platform,
     locale,
-    result
+    result,
+    device_id
 FROM {{ source("simsplit_telemetry", "crm_sends") }}

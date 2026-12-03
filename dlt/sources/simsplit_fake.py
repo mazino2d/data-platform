@@ -389,16 +389,23 @@ def _sends(user, day):
         sources.append(("schedule", "settle-reminder", "settle_reminder"))
     if day == CRM_START + timedelta(days=7):
         sources.append(("campaign", CAMPAIGN, "updates"))
+    # One in five accounts also has the web app: the crm service sends a
+    # message to every device, one row each, all with the same message_id.
+    devices = [PLATFORMS[int(user["uid"][-1], 16) % len(PLATFORMS)]]
+    if int(user["uid"][-3], 16) % 5 == 0:
+        devices.append("web")
     sends = []
     for i, (source, source_id, category) in enumerate(sources):
         at = _at(day, rng, 8, 21)
-        sends.append({
-            "sent_at": at.isoformat(), "message_id": _id("msg", user["uid"], day, i),
-            "source": source, "source_id": source_id, "category": category, "uid": user["uid"],
-            "platform": PLATFORMS[int(user["uid"][-1], 16) % len(PLATFORMS)],
-            "locale": LANGUAGES[int(user["uid"][-2], 16) % len(LANGUAGES)],
-            "result": rng.choices(["sent", "invalid_token", "failed"], weights=[93, 5, 2])[0],
-        })
+        for n, platform in enumerate(devices):
+            sends.append({
+                "sent_at": at.isoformat(), "message_id": _id("msg", user["uid"], day, i),
+                "source": source, "source_id": source_id, "category": category, "uid": user["uid"],
+                "platform": platform,
+                "locale": LANGUAGES[int(user["uid"][-2], 16) % len(LANGUAGES)],
+                "result": rng.choices(["sent", "invalid_token", "failed"], weights=[93, 5, 2])[0],
+                "device_id": _id("device", user["uid"], n),
+            })
     return sends
 
 
@@ -409,10 +416,13 @@ def _opens(user, day):
     if session is None:
         return []
     rows = []
+    opened = set()
     for send in _sends(user, day):
         rng = _rng("open", send["message_id"])
-        if send["result"] != "sent" or rng.random() > 0.35:
+        # A message is opened at most once, on whichever device showed it.
+        if send["message_id"] in opened or send["result"] != "sent" or rng.random() > 0.35:
             continue
+        opened.add(send["message_id"])
         at = datetime.fromisoformat(send["sent_at"]) + timedelta(minutes=rng.randint(1, 120))
         rows.append({
             "received_at": (at + timedelta(seconds=rng.randint(0, 30))).isoformat(),
