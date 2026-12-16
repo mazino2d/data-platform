@@ -1,6 +1,6 @@
-.PHONY: ingest snapshot build build-prod freshness docs blog dags lint fix pipeline sync install
+.PHONY: ingest build build-prod freshness docs blog dags lint fix pipeline sync install
 
-SOURCE ?= jaffle_shop
+SOURCE ?= simsplit
 
 # dlt reads .env itself; export it so dbt (env_var, DBT_TARGET) sees the same values.
 -include .env
@@ -8,9 +8,6 @@ export
 
 ingest:
 	python dlt/pipeline.py $(SOURCE)
-
-snapshot:
-	cd dbt && dbt snapshot --profiles-dir .
 
 build:
 	cd dbt && dbt build --profiles-dir .
@@ -38,7 +35,7 @@ fix:
 	sqlfluff fix dbt/models
 
 pipeline:
-	$(MAKE) ingest && $(MAKE) snapshot && $(MAKE) build
+	$(MAKE) ingest && $(MAKE) build
 
 sync:
 	pip-compile pyproject.toml -o requirements.txt
