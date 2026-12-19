@@ -6,7 +6,7 @@ sessions AS (
         platform,
         MIN(event_date) AS day,
         COUNT(*) AS events,
-        TIMESTAMP_DIFF(MAX(received_at), MIN(received_at), SECOND) AS length_seconds
+        TIMESTAMP_DIFF(MAX(occurred_at), MIN(occurred_at), SECOND) AS length_seconds
     FROM {{ ref("fct_usage_events") }}
     GROUP BY session_id, platform
 )

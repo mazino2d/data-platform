@@ -6,6 +6,7 @@ SELECT
     session_id,
     event_time,
     received_at,
+    occurred_at,
     event_kind,
     event_name,
     screen,
@@ -15,5 +16,5 @@ SELECT
     app_version,
     language,
     online,
-    DATE(received_at) AS event_date
+    DATE(occurred_at) AS event_date
 FROM {{ ref("stg_usage_events") }}

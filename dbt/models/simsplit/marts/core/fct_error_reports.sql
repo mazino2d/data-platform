@@ -4,6 +4,7 @@ SELECT
     session_id,
     error_time,
     received_at,
+    occurred_at,
     platform,
     os,
     app_version,
@@ -16,5 +17,5 @@ SELECT
     stack,
     occurrences,
     breadcrumbs,
-    DATE(received_at) AS report_date
+    DATE(occurred_at) AS report_date
 FROM {{ ref("stg_error_reports") }}
