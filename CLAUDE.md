@@ -11,7 +11,8 @@
 The data pipeline for all mazino2d projects: one BigQuery warehouse, dbt models per project,
 YAML DAG configs rendered into GitHub Actions workflows. Projects so far: `simsplit` (the
 sim-split app: a daily dlt copy of its Firestore, plus the error reports and usage events its
-telemetry endpoint writes to `simsplit_raw`).
+telemetry endpoint writes to `simsplit_raw`) and `hacker_news` (a daily dlt copy of BigQuery's
+public `hacker_news.full`, data for the caketool feature store demo, mazino2d/caketool#58).
 
 ### Stack
 
@@ -63,6 +64,13 @@ daily run, while facts keep only its uid.
 amounts or free text), contract enforced. Terraform in everything-as-code creates that
 dataset and its grant in both projects; dbt only writes the table, so apply Terraform first.
 
+`hacker_news` is public data. Its source is in the US, so dlt copies it (query jobs run in the
+US, billed to the environment's project; rows come back over REST, the service account has no
+Storage Read API role). The source arrives about two weeks late and scores change after
+posting, so prod reloads the last 30 days before the newest loaded item every run (merge on
+`id`) and backfills from 2025-06 on its first run; ci and dev load only the last
+`HACKER_NEWS_RECENT_DAYS` (14) days.
+
 ### dbt layout
 
 ```
@@ -72,6 +80,9 @@ dbt/models/<project>/
   marts/core/           Dimensions and facts for analysis
   marts/metrics/        Aggregates for the Evidence dashboard (no uid, name or email)
   marts/crm/            user_traits for sim-split's crm service
+dbt/models/hacker_news/
+  staging/              stg_hn_items
+  marts/                hn_churn_labels (training spine for the feature store demo)
 ```
 
 ### Incremental cursors

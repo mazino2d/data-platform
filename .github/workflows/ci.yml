@@ -131,6 +131,7 @@ jobs:
         run: |
           python dlt/pipeline.py simsplit
           python dlt/pipeline.py simsplit_fake
+          python dlt/pipeline.py hacker_news
       - name: dbt build
         run: |
           cd dbt

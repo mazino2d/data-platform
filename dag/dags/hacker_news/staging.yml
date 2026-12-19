@@ -1,0 +1,12 @@
+name: hacker_news_staging
+description: "Clean the Hacker News items into a staging view."
+dbt_command: build
+dbt_selector: "tag:hacker_news,tag:staging"
+
+trigger:
+  type: upstream
+  depends_on: hacker_news_raw_ingestion
+
+retry:
+  max_retries: 2
+  retry_delay_minutes: 5

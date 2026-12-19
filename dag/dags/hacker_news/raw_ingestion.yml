@@ -1,0 +1,11 @@
+name: hacker_news_raw_ingestion
+description: "Copy Hacker News items from BigQuery's public dataset (US) into the warehouse via dlt; reloads the last 30 days."
+command: "python dlt/pipeline.py hacker_news"
+
+trigger:
+  type: cron
+  cron_schedule: "0 6 * * *"
+
+retry:
+  max_retries: 3
+  retry_delay_minutes: 5

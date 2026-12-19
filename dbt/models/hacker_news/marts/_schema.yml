@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: hn_churn_labels
+    description: >
+      Training spine for the churn model of the feature store demo: users active in the 90 days
+      before each Monday (as_of), labelled 1 if they post anything in the next 14 days.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [user_name, as_of]
+    columns:
+      - name: user_name
+        tests: [not_null]
+      - name: as_of
+        tests: [not_null]
+      - name: active_next_14d
+        tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false

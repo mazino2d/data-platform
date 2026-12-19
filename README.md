@@ -1,8 +1,9 @@
 # data-platform
 
 The data pipeline for mazino2d projects: every project's data is loaded into one BigQuery
-warehouse, modelled with dbt and scheduled from YAML DAG configs. The project so far is
-SimSplit, the sim-split app.
+warehouse, modelled with dbt and scheduled from YAML DAG configs. Projects: SimSplit (the
+sim-split app) and Hacker News (BigQuery's public dataset, the data for the
+[caketool feature store demo](https://github.com/mazino2d/caketool/issues/58)).
 
 ## Stack
 
@@ -28,6 +29,7 @@ The GCP projects, the Workload Identity Federation for this repo's workflows and
 | sim-split Firestore | `simsplit-as-se1-dev` | `simsplit-as-se1-prd` |
 | sim-split telemetry | dev builds, via the dev endpoint | released builds |
 | Fake data (`fake-` IDs) | `simsplit_fake_ingestion`, daily | never: `dlt/pipeline.py` refuses |
+| Hacker News | last 30 days reloaded daily, backfilled from 2025-06 | same |
 | Code it runs | `main` | the latest `vYYYY.M.D` tag |
 | Dashboard | `data-platform-dashboard-dev.pages.dev` | `data-platform-dashboard.pages.dev` |
 
@@ -76,6 +78,13 @@ no names, emails, amounts or free text, with the dbt contract enforced. Terrafor
 everything-as-code creates the dataset in each environment's project and grants it to
 sim-split's crm service account; the `simsplit_crm` DAG task (after `simsplit_core`) only
 writes the table into it.
+
+Hacker News's layers are `hacker_news_staging` (`stg_hn_items`) and `hacker_news_marts`
+(`hn_churn_labels`: users active in the 90 days before each Monday, labelled by whether they
+post in the next 14 days). dlt copies `bigquery-public-data.hacker_news.full`, which is in the
+US, into `hacker_news_raw` (BigQuery cannot query across regions), without the free text. The
+public data arrives in batches about two weeks late and scores keep changing, so every run
+reloads the last 30 days; pull requests and local runs load only the last 14 days.
 
 ---
 
