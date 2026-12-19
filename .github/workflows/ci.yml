@@ -40,6 +40,7 @@ jobs:
       pull-requests: read
     outputs:
       pipeline: ${{ steps.filter.outputs.pipeline }}
+      dashboard: ${{ steps.filter.outputs.dashboard }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,6 +55,33 @@ jobs:
               - scripts/**
               - pyproject.toml
               - .github/workflows/ci.yml
+            dashboard:
+              - evidence/**
+              - .github/workflows/ci.yml
+              - .github/workflows/dashboard.yml
+
+  # The same npm ci as dashboard.yml, so a package.json and package-lock.json
+  # out of sync (for example after a Dependabot lockfile bump) fails here on
+  # the pull request instead of in the dashboard deploy after the merge.
+  # Builds nothing: the build needs BigQuery query results.
+  dashboard:
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: evidence
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: evidence/package-lock.json
+      - run: npm ci --ignore-scripts
 
   # Local rather than python-ci.yml: it needs id-token write for Workload
   # Identity Federation. Ingests and builds everything into throwaway ci_<run>_*
