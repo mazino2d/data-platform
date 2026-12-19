@@ -1,0 +1,12 @@
+name: hacker_news_marts
+description: "Churn labels (users active in the last 90 days, posting in the next 14) for the feature store demo."
+dbt_command: build
+dbt_selector: "tag:hacker_news,tag:marts"
+
+trigger:
+  type: upstream
+  depends_on: hacker_news_staging
+
+retry:
+  max_retries: 1
+  retry_delay_minutes: 10

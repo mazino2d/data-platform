@@ -52,3 +52,15 @@ models:
           +schema: simsplit_crm
           +materialized: table
           +tags: ["crm"]
+    # Hacker News (BigQuery's public dataset, copied by dlt): data for the
+    # feature store demo (mazino2d/caketool#58). Public data.
+    hacker_news:
+      +tags: ["hacker_news"]
+      staging:
+        +schema: hacker_news_staging
+        +materialized: view
+        +tags: ["staging"]
+      marts:
+        +schema: hacker_news_marts
+        +materialized: table
+        +tags: ["marts"]

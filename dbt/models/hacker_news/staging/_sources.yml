@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: hacker_news
+    description: >
+      Hacker News items copied daily by dlt (dlt/pipeline.py hacker_news) from BigQuery's public
+      dataset bigquery-public-data.hacker_news.full (US), which arrives in batches about two weeks
+      late. Data for the feature store demo (mazino2d/caketool#58).
+    # Same dataset the pipeline writes to: hacker_news_raw on prod, <target>_hacker_news_raw elsewhere.
+    schema: "{{ 'hacker_news_raw' if target.name == 'prod' else target.schema ~ '_hacker_news_raw' }}"
+    tables:
+      - name: items
+        description: "Stories, comments, jobs and polls, merged on id; the last 30 days are reloaded every run."
+        columns:
+          - name: id
+            tests: [unique, not_null]

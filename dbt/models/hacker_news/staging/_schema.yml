@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: stg_hn_items
+    description: "Hacker News items by known users, without deleted or dead items."
+    columns:
+      - name: item_id
+        tests: [unique, not_null]
+      - name: user_name
+        tests: [not_null]
+      - name: created_at
+        tests: [not_null]
