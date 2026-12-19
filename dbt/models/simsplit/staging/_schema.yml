@@ -39,6 +39,12 @@ models:
         tests: [not_null]
   - name: stg_usage_events
     columns:
+      - name: occurred_at
+        description: "Device time within sane bounds of received_at; dates and durations use it."
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "<= TIMESTAMP_ADD(received_at, INTERVAL {{ var('device_time_max_skew_minutes') }} MINUTE)"
       - name: event_kind
         tests:
           - accepted_values:
@@ -49,6 +55,12 @@ models:
               values: ["android", "ios", "web"]
   - name: stg_error_reports
     columns:
+      - name: occurred_at
+        description: "Device time within sane bounds of received_at; dates and durations use it."
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "<= TIMESTAMP_ADD(received_at, INTERVAL {{ var('device_time_max_skew_minutes') }} MINUTE)"
       - name: platform
         tests:
           - accepted_values:

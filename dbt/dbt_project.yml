@@ -11,6 +11,13 @@ seed-paths: ["seeds"]
 analysis-paths: ["analyses"]
 macro-paths: ["macros"]
 
+# Telemetry device clocks (bounded_device_time): a device time is trusted only within this
+# skew after the endpoint received it and this age before it. Late batches of 8-12 days
+# happened (sim-split#128), so the age allows two weeks.
+vars:
+  device_time_max_skew_minutes: 5
+  device_time_max_age_days: 14
+
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 

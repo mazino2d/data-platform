@@ -66,7 +66,7 @@ dataset and its grant in both projects; dbt only writes the table, so apply Terr
 ### dbt layout
 
 ```
-dbt/macros/             generate_schema_name
+dbt/macros/             generate_schema_name, bounded_device_time
 dbt/models/<project>/
   staging/              1:1 clean views from raw
   marts/core/           Dimensions and facts for analysis
@@ -79,6 +79,11 @@ dbt/models/<project>/
 sim-split's Firestore `updatedAt` is a server timestamp (enforced by its security rules), so
 dlt can use it as the incremental cursor. Never use a client- or generator-set timestamp as a
 cursor or watermark: a value older than one already loaded is skipped for good.
+
+Telemetry arrives in batches, sometimes days late, so its dates and durations use
+`occurred_at`: the device time, kept only within bounds of `received_at` (macro
+`bounded_device_time`, vars in `dbt_project.yml`), else `received_at`. `received_at` stays for
+load and freshness checks, and for `user_traits`, which orders events by the server clock.
 
 ### DAG layout
 
