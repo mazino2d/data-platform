@@ -1,8 +1,8 @@
 # data-platform
 
 The data pipeline for mazino2d projects: every project's data is loaded into one BigQuery
-warehouse, modelled with dbt and scheduled from YAML DAG configs. The first project is the
-Jaffle Shop demo, a fictional e-commerce store; SimSplit follows.
+warehouse, modelled with dbt and scheduled from YAML DAG configs. The project so far is
+SimSplit, the sim-split app.
 
 ## Stack
 
@@ -63,9 +63,9 @@ Each project and layer gets its own dataset, named by `dbt/macros/generate_schem
 
 | Target | Dataset | Example |
 |---|---|---|
-| `prod` (scheduled DAGs, in each environment's project) | `<project>_<layer>` | `jaffle_shop_staging` |
-| `ci` (pull requests) | `ci_<run>_<project>_<layer>`, dropped after the run | `ci_123_1_jaffle_shop_staging` |
-| `dev` (local) | `dev_<user>_<project>_<layer>` | `dev_alice_jaffle_shop_staging` |
+| `prod` (scheduled DAGs, in each environment's project) | `<project>_<layer>` | `simsplit_staging` |
+| `ci` (pull requests) | `ci_<run>_<project>_<layer>`, dropped after the run | `ci_123_1_simsplit_staging` |
+| `dev` (local) | `dev_<user>_<project>_<layer>` | `dev_alice_simsplit_staging` |
 
 dlt writes raw data to `<project>_raw` with the same prefixes (`dlt/pipeline.py`).
 
@@ -79,95 +79,41 @@ writes the table into it.
 
 ---
 
-## Jaffle Shop
+## SimSplit
 
 ```
-Backend (simulated by Faker)
+sim-split Firestore (simsplit-as-se1-{dev,prd})
     │
-    ▼  dlt — daily sync
-jaffle_shop_raw
-    │   ├── customers     (replace — SCD source)
-    │   ├── orders        (replace — SCD source)
-    │   ├── products      (replace — SCD source)
-    │   ├── payments      (append — event log)
-    │   └── order_items   (append — event log)
-    │
-    ▼  dbt snapshot — SCD Type 2
-jaffle_shop_snapshots
-    │   ├── customers_snapshot  (tracks customer status/profile changes)
-    │   ├── orders_snapshot     (tracks order status transitions)
-    │   └── products_snapshot   (tracks price/catalog changes)
+    ▼  dlt — daily at 05:00 UTC
+simsplit_raw
+    │   ├── users                                  (replace — never snapshotted)
+    │   ├── groups, members, expenses, settlements (merge, incremental on updatedAt)
+    │   ├── activity                               (merge, incremental on syncedAt)
+    │   └── error_reports, usage_events, crm_sends (written by sim-split's services)
     │
     ▼  dbt build
-jaffle_shop_staging      → clean 1:1 views from raw + snapshots + seeds
-jaffle_shop_intermediate → business logic joins + surrogate key maps
-jaffle_shop_marts        → dim_customers, fct_orders
-jaffle_shop_features     → customer_features (RFM), order_features (AOV, return risk)
+simsplit_staging  → clean 1:1 views
+simsplit_marts    → dim_user, dim_group, fct_expenses, fct_settlements, fct_usage_events,
+                    fct_error_reports, fct_crm_sends
+simsplit_metrics  → aggregates for the Evidence dashboard (no uid, name or email)
+simsplit_crm      → user_traits, for sim-split's notification audiences
 ```
 
-### Why two types of source tables?
+Firestore's `updatedAt` is set by the server (`FieldValue.serverTimestamp()`, enforced by
+sim-split's security rules), so it only moves forward and is safe as the incremental cursor.
 
-| Type | Tables | Backend behavior | dbt approach |
-|---|---|---|---|
-| **SCD** (slowly changing) | customers, orders, products | Record updated in-place | `dbt snapshot` → captures history |
-| **Log** (append-only) | payments, order_items | New row per event | `incremental` model → process new rows only |
+In dev, `simsplit_fake_ingestion` adds fake data (IDs prefixed `fake-`) after the
+Firestore copy, so the dashboard has data to show.
 
-### Ingestion — `dlt/`
-
-`dlt/sources/jaffle_shop.py` defines five resources using Faker to simulate a backend
-database. `dlt/pipeline.py <source>` loads a source into its raw dataset.
+Every model carries the project tag (`simsplit`) and its layer tag (`staging`, `core`,
+`metrics`, `crm`); the DAG configs select on both.
 
 ```bash
-make ingest                  # SOURCE=jaffle_shop by default
-```
-
-### Snapshots — `dbt/snapshots/jaffle_shop/`
-
-SCD tables change in-place on the backend (e.g. an order's status moves from `placed` →
-`shipped` → `completed`). dbt snapshots use the `timestamp` strategy on `updated_at` to
-capture each version with `dbt_valid_from` / `dbt_valid_to` columns.
-
-```bash
-make snapshot
-```
-
-### Transformations — `dbt/models/jaffle_shop/`
-
-```
-staging/          Clean and rename raw columns. Incremental for log tables.
-                  Includes stg_customer_id_mapping from seed data.
-intermediate/     Business logic joins + surrogate key maps for SCD entities.
-marts/
-  core/           Reporting tables: dim_customers, fct_orders
-  features/       ML feature tables: customer_features, order_features
-```
-
-Every model carries the project tag (`jaffle_shop`) and its layer tag (`staging`,
-`intermediate`, `core`, `features`); the DAG configs select on both.
-
-`dbt/macros/` provides macros that precompute surrogate key mappings from snapshots, and an
-enrichment macro to join them onto fact tables (`dim_customer_sk_map`, `dim_order_sk_map`,
-`dim_product_sk_map`).
-
-```bash
+make ingest       # SOURCE=simsplit by default
 make build        # full build + tests (dev datasets)
 make freshness    # check source SLA (warn >12h, error >24h)
 make docs         # generate + serve lineage graph
 ```
-
-### ML features
-
-**`customer_features`** — one row per customer (RFM model):
-- `days_since_last_order` — recency
-- `order_frequency` — frequency (completed orders)
-- `lifetime_value` — monetary
-- `return_rate`, `avg_order_value`, `avg_days_between_orders`
-
-**`order_features`** — one row per order:
-- `payment_failure_rate`, `item_count`, `unique_products`
-- `customer_ltv_at_order`, `customer_return_rate` — customer context at order time
-
-Downstream consumers are documented in `dbt/models/jaffle_shop/marts/features/_exposures.yml`.
 
 ---
 
@@ -176,14 +122,13 @@ Downstream consumers are documented in `dbt/models/jaffle_shop/marts/features/_e
 One YAML file per task in `dag/dags/<project>/`:
 
 ```yaml
-name: jaffle_shop_staging
-description: "Clean and normalize raw source data into staging views."
+name: simsplit_staging
+description: "Clean the Firestore copy and the telemetry tables into staging views."
 dbt_command: build                       # or `command: <shell command>`
-dbt_selector: "+tag:staging,tag:jaffle_shop"
-dbt_exclude: "resource_type:snapshot"    # optional
+dbt_selector: "tag:simsplit,tag:staging"
 trigger:
   type: upstream                         # or `cron` with `cron_schedule` (UTC)
-  depends_on: jaffle_shop_snapshots
+  depends_on: simsplit_raw_ingestion
 retry:
   max_retries: 2
   retry_delay_minutes: 5
@@ -208,8 +153,8 @@ python -m dag.render --check # what CI runs
 
 Moving to another orchestrator means writing another renderer; the YAML stays.
 
-Jaffle Shop runs daily at 06:00 UTC:
-`raw_ingestion → snapshots → staging → intermediate → core → features`.
+SimSplit runs daily at 05:00 UTC:
+`raw_ingestion → fake_ingestion (dev only) → staging → core → metrics, crm`.
 
 ---
 
@@ -221,18 +166,18 @@ data-platform/
 ├── pyproject.toml
 ├── mkdocs.yml                      # blog + dbt docs site
 ├── dlt/
-│   ├── sources/jaffle_shop.py      # Faker-based source (5 tables)
+│   ├── sources/simsplit.py         # sim-split's Firestore
+│   ├── sources/simsplit_fake.py    # fake sim-split data (dev only)
 │   └── pipeline.py                 # python dlt/pipeline.py <source>
 ├── dbt/
 │   ├── dbt_project.yml             # per-project datasets, tags, materializations
 │   ├── profiles.yml                # BigQuery: dev / ci / prod
-│   ├── macros/                     # generate_schema_name, surrogate key macros
-│   ├── seeds/jaffle_shop/
-│   ├── snapshots/jaffle_shop/
-│   └── models/jaffle_shop/         # staging, intermediate, marts/{core,features}
+│   ├── macros/                     # generate_schema_name
+│   └── models/simsplit/            # staging, marts/{core,metrics,crm}
 ├── dag/
-│   ├── dags/jaffle_shop/           # one YAML per task
+│   ├── dags/simsplit/              # one YAML per task
 │   ├── config.py · run.py · render.py
+├── evidence/                       # the dashboard
 ├── scripts/drop_datasets.py        # CI cleanup of ci_* datasets
 └── .github/workflows/
     ├── ci.yml · docs.yml
@@ -262,7 +207,7 @@ pre-commit install
 ### Run the pipeline into your dev datasets
 
 ```bash
-make pipeline     # ingest → snapshot → build
+make pipeline     # ingest → build
 make freshness
 make docs
 python scripts/drop_datasets.py dev_$USER_   # clean up when done

@@ -2,7 +2,7 @@
 Loads the orchestrator-neutral DAG configs in dag/dags/**/*.yml.
 
 One YAML file is one task:
-    name:          unique task name, prefixed with its project (jaffle_shop_staging)
+    name:          unique task name, prefixed with its project (simsplit_staging)
     description:   one line
     command:       shell command to run, or
     dbt_command:   dbt sub-command (build, snapshot, ...) with

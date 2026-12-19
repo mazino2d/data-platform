@@ -2,8 +2,8 @@
 Entry point for running a dlt ingestion pipeline.
 
 Usage:
-    python dlt/pipeline.py <source>        e.g. python dlt/pipeline.py jaffle_shop
-    sources: jaffle_shop (Faker demo), simsplit (sim-split's Firestore),
+    python dlt/pipeline.py <source>        e.g. python dlt/pipeline.py simsplit
+    sources: simsplit (sim-split's Firestore),
              simsplit_fake (fake sim-split data; dev project only, after simsplit)
 
 Loads the source into BigQuery, in the dataset dbt reads it from (see
@@ -32,14 +32,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 import dlt
 from dotenv import load_dotenv
 
-from sources.jaffle_shop import jaffle_shop
 from sources.simsplit import simsplit
 from sources.simsplit_fake import load_telemetry, simsplit_fake
 
 load_dotenv()
 
 SOURCES = {
-    "jaffle_shop": jaffle_shop,
     "simsplit": simsplit,
     "simsplit_fake": simsplit_fake,
 }
