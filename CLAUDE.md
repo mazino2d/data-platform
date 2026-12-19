@@ -191,7 +191,7 @@ Workflows are thin callers of reusable workflows in [mazino2d/github-workflows](
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | PR + push `main` | `lint`: pre-commit + `dag.render --check`; `dbt` (local, dev environment): dlt ingest + `dbt build` into `ci_<run>_*` datasets in the dev project, then drops them; actionlint + CodeQL |
+| `ci.yml` | PR + push `main` | `lint`: pre-commit + `dag.render --check`; `dbt` (local, dev environment): dlt ingest + `dbt build` into `ci_<run>_*` datasets in the dev project, then drops them; `dashboard`: `npm ci` in `evidence/` when it changed, so a lockfile out of sync fails on the PR; actionlint + CodeQL |
 | `docs.yml` | PR (build only) + push `main` | build MkDocs + dbt docs (`--no-compile --empty-catalog`: lineage and YAML docs only, no BigQuery access), deploy to GitHub Pages |
 | `dag-task.yml` | called by `dag-*.yml` | run one DAG task in one environment at one ref |
 | `dag-*.yml` | cron + push `main` (dev) + push `v*` tag (prd) + manual (generated) | one pipeline per cron task, a job chain per environment |
