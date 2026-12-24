@@ -19,6 +19,7 @@ from caketool.core import FeatureGroup
 from caketool.core.config import ConnectionConfig
 from caketool.data.dbt import dbt_relation
 from caketool.features.dbt_export import model_name, snapshot_sql, verify_snapshot
+from caketool.features.dbt_layers import model_approximate
 from google.cloud import bigquery
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,7 +63,14 @@ def main(argv=None):
                 type="bigquery", options={"project": project_id, "location": LOCATION, "scratch_dataset": dataset}
             )
         }
-        report = verify_snapshot(group, rows, connections=connections, engine=args.engine, connection="verify")
+        report = verify_snapshot(
+            group,
+            rows,
+            connections=connections,
+            engine=args.engine,
+            connection="verify",
+            approximate=model_approximate(manifest, model_name(group)),
+        )
         bad = {name: n for name, n in report.mismatches.items() if n}
         status = "ok" if report.ok else "FAILED"
         print(f"{group.ref} {relation} snapshot={report.snapshot_date or '-'} rows={report.rows}: {status}")

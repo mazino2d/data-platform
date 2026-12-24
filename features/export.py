@@ -13,18 +13,23 @@ from pathlib import Path
 
 import yaml
 from caketool.core import FeatureGroup
-from caketool.features import export_dbt_model
+from caketool.features import export_dbt_layers
 
 ROOT = Path(__file__).resolve().parent.parent
 # Entities active in this window before a snapshot get a row: the window of the
 # longest features, and of the churn labels' spine.
 LOOKBACK = "90d"
+# Two layers: daily partials, then a rollup per window. Each run rebuilds the partials
+# of this many days: Hacker News arrives about two weeks late and dlt reloads the last
+# 30 days of it, and story scores count from 7 days after posting.
+RELOAD = "45d"
 
 
 def models():
     for path in sorted((ROOT / "features").glob("*/*.yml")):
         group = FeatureGroup.model_validate(yaml.safe_load(path.read_text()))
-        yield ROOT / "dbt" / "models" / path.parent.name / "features", export_dbt_model(group, lookback=LOOKBACK)
+        for model in export_dbt_layers(group, lookback=LOOKBACK, reload=RELOAD):
+            yield ROOT / "dbt" / "models" / path.parent.name / "features", model
 
 
 def main(check=False):
