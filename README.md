@@ -97,7 +97,11 @@ models with caketool (never edit them by hand; CI fails if they drift from the g
 backfill with `--vars '{snapshot_from: 2026-01-01, snapshot_to: 2026-01-31}'`, and
 `--full-refresh` the partials after a reload older than 45 days). Then
 `hacker_news_features_verify` recomputes 1,000 users with caketool and fails on any
-difference; CI does the same on 200 users after its build.
+difference; CI does the same on 200 users after its build. Finally
+`hacker_news_features_publish` publishes the verified groups to the environment's Feast
+registry, `gs://dataplatform-as-se1-<env>-feast-registry/registry.db` (Feast project
+`hacker_news`): one feature view per group version on its table, readable with caketool's
+`feast` catalog or Feast's `get_historical_features`.
 
 ---
 

@@ -1,0 +1,11 @@
+name: hacker_news_features_publish
+description: "Publish the verified Hacker News feature groups to the environment's Feast registry on GCS."
+command: "cd dbt && dbt deps --profiles-dir . && dbt parse --profiles-dir . && cd .. && python -m features.publish hacker_news"
+
+trigger:
+  type: upstream
+  depends_on: hacker_news_features_verify
+
+retry:
+  max_retries: 1
+  retry_delay_minutes: 5
