@@ -15,6 +15,8 @@ dependencies = [
     "faker>=24",
     "pyyaml>=6",
     "python-dotenv>=1.0",
+    # Feature groups: export to dbt and verify (features/)
+    "caketool[bigquery]>=2.2.0a2,<2.3",
 ]
 
 [project.optional-dependencies]
@@ -28,4 +30,4 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["dag*"]
+include = ["dag*", "features*"]

@@ -10,3 +10,11 @@ models:
         tests: [not_null]
       - name: created_at
         tests: [not_null]
+
+  - name: stg_hn_story_scores
+    description: "Stories with score_known_at, 7 days after posting: when feature groups may use their final score."
+    columns:
+      - name: item_id
+        tests: [unique, not_null]
+      - name: score_known_at
+        tests: [not_null]

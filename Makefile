@@ -1,4 +1,4 @@
-.PHONY: ingest build build-prod freshness docs blog dags lint fix pipeline sync install
+.PHONY: ingest build build-prod freshness docs blog dags features lint fix pipeline sync install
 
 SOURCE ?= simsplit
 
@@ -27,6 +27,9 @@ blog:
 
 dags:
 	python -m dag.render
+
+features:
+	python -m features.export
 
 lint:
 	sqlfluff lint dbt/models
