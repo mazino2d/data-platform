@@ -60,6 +60,14 @@ models:
         - name: hn_activity_trend_7d_30d
           expr: hn_activity_items_count_w7d / hn_activity_items_count_w30d
         version: 1
+      caketool_build:
+        layers: 2
+        partials: hn_activity_partials_v1
+        lookback: 90d
+        reload: 45d
+        approximate:
+        - hn_activity_days_created_date_nunique_w30d
+        - hn_activity_days_created_date_nunique_w90d
   tests:
   - dbt_utils.unique_combination_of_columns:
       combination_of_columns:

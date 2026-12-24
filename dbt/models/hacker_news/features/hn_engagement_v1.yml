@@ -44,6 +44,11 @@ models:
         - name: hn_engagement_comments_per_point_w90d
           expr: hn_engagement_stories_descendants_sum_w90d / hn_engagement_stories_score_sum_w90d
         version: 1
+      caketool_build:
+        layers: 2
+        partials: hn_engagement_partials_v1
+        lookback: 90d
+        reload: 45d
   tests:
   - dbt_utils.unique_combination_of_columns:
       combination_of_columns:

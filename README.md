@@ -91,8 +91,11 @@ reloads the last 30 days; pull requests and local runs load only the last 14 day
 one row per user and `snapshot_date`, with the features as of 00:00 UTC of that day. The
 groups are defined in `features/hacker_news/*.yml`; `make features` generates their dbt
 models with caketool (never edit them by hand; CI fails if they drift from the groups). The
-`hacker_news_features` DAG task builds the day's snapshot (incremental, one partition per
-day; backfill with `--vars '{snapshot_from: 2026-01-01, snapshot_to: 2026-01-31}'`), then
+`hacker_news_features` DAG task builds the day's snapshot in two layers: `<group>_partials_v1`
+(per user and day, rebuilding only the last 45 days, as late or rescored items arrive) and
+`<group>_v1`, which adds up the partials of each window (one partition per `snapshot_date`;
+backfill with `--vars '{snapshot_from: 2026-01-01, snapshot_to: 2026-01-31}'`, and
+`--full-refresh` the partials after a reload older than 45 days). Then
 `hacker_news_features_verify` recomputes 1,000 users with caketool and fails on any
 difference; CI does the same on 200 users after its build.
 
