@@ -1,0 +1,20 @@
+# Feature group: how the community received a user's stories. Scores are final values,
+# not values at posting time, so a story counts only from 7 days after posting
+# (stg_hn_story_scores.score_known_at), when its score has mostly settled.
+name: hn.engagement
+version: 1
+entity: user_name
+owner: data-platform
+description: >
+  Score and comment count of the stories a user posted, counted from 7 days after posting,
+  in the 30 and 90 days before as_of.
+tables:
+  stories:
+    source: {type: dbt, table: stg_hn_story_scores}
+    key: user_name
+    time_column: score_known_at
+aggregations:
+  - {table: stories, columns: [score, descendants], funcs: [mean, max, sum], windows: [30d, 90d]}
+  - {table: stories, funcs: [count], windows: [30d, 90d]}
+derived:
+  - {name: hn_engagement_comments_per_point_w90d, expr: "hn_engagement_stories_descendants_sum_w90d / hn_engagement_stories_score_sum_w90d"}

@@ -1,0 +1,23 @@
+# Feature group: how much a Hacker News user posted. Exported to dbt by
+# `python -m features.export` (do not edit the generated models by hand); a change
+# to anything but owner or description needs a new version.
+name: hn.activity
+version: 1
+entity: user_name
+owner: data-platform
+description: >
+  Items, stories and comments a user posted, and the days they were active, in the 7, 30
+  and 90 days before as_of.
+tables:
+  items:
+    source: {type: dbt, table: stg_hn_items}
+    key: user_name
+    time_column: created_at
+aggregations:
+  - {table: items, funcs: [count], windows: [7d, 30d, 90d]}
+  - {table: items, funcs: [count], where: "item_type == 'story'", prefix: hn_activity_stories, windows: [30d, 90d]}
+  - {table: items, funcs: [count], where: "item_type == 'comment'", prefix: hn_activity_comments, windows: [30d, 90d]}
+  - {table: items, columns: [created_date], funcs: [nunique], prefix: hn_activity_days, windows: [30d, 90d]}
+derived:
+  - {name: hn_activity_comment_share_w30d, expr: "hn_activity_comments_count_w30d / hn_activity_items_count_w30d"}
+  - {name: hn_activity_trend_7d_30d, expr: "hn_activity_items_count_w7d / hn_activity_items_count_w30d"}

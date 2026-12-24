@@ -1,0 +1,11 @@
+name: hacker_news_features_verify
+description: "Recompute 1,000 users of each feature model with caketool from the same tables; fail on any difference."
+command: "cd dbt && dbt deps --profiles-dir . && dbt parse --profiles-dir . && cd .. && python -m features.verify hacker_news --sample 1000"
+
+trigger:
+  type: upstream
+  depends_on: hacker_news_features
+
+retry:
+  max_retries: 1
+  retry_delay_minutes: 5
