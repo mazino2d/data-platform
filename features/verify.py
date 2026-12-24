@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 from caketool.core import FeatureGroup
 from caketool.core.config import ConnectionConfig
+from caketool.data.bigquery import to_frame
 from caketool.data.dbt import dbt_relation
 from caketool.features.dbt_export import model_name, snapshot_sql, verify_snapshot
 from caketool.features.dbt_layers import model_approximate
@@ -57,7 +58,7 @@ def main(argv=None):
         )
         relation = dbt_relation(manifest, model_name(group))
         dataset = relation.rsplit(".", 1)[0].split(".", 1)[1]
-        rows = client.query(snapshot_sql(relation, group.entity, args.sample, args.snapshot_date)).to_dataframe()
+        rows = to_frame(client.query(snapshot_sql(relation, group.entity, args.sample, args.snapshot_date)))
         connections = {
             "verify": ConnectionConfig(
                 type="bigquery", options={"project": project_id, "location": LOCATION, "scratch_dataset": dataset}

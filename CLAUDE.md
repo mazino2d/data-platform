@@ -96,7 +96,11 @@ rebuilt for the last 45 days, and a rollup per window); a change to anything but
 or description needs a new group version (a new model). `python -m features.verify
 <project>` recomputes a sample of each model with caketool from the same tables (after a
 build or `dbt parse` for the target) and fails on any difference; CI and the
-`hacker_news_features_verify` DAG task run it. Generated models are excluded from sqlfluff.
+`hacker_news_features_verify` DAG task run it. `python -m features.publish <project>`
+(DAG task `hacker_news_features_publish`, after verify) publishes the groups to the
+environment's Feast registry `gs://<GCP_PROJECT_ID>-feast-registry/registry.db` with
+caketool's `feast` catalog (bucket and IAM in everything-as-code); it refuses a group whose
+dbt model was generated from another definition. Generated models are excluded from sqlfluff.
 
 ### Incremental cursors
 
