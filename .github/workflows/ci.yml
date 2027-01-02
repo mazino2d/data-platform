@@ -85,6 +85,8 @@ jobs:
           cache: npm
           cache-dependency-path: evidence/package-lock.json
       - run: npm ci --ignore-scripts
+      # Fails when a dependency update moved the code the dashboard build patches.
+      - run: node scripts/patch-deps.mjs
 
   # Local rather than python-ci.yml: it needs id-token write for Workload
   # Identity Federation. Ingests and builds everything into throwaway ci_<run>_*
