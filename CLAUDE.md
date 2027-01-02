@@ -102,6 +102,14 @@ environment's Feast registry `gs://<GCP_PROJECT_ID>-feast-registry/registry.db` 
 caketool's `feast` catalog (bucket and IAM in everything-as-code); it refuses a group whose
 dbt model was generated from another definition. Generated models are excluded from sqlfluff.
 
+### Dashboard dependencies
+
+Evidence pins vulnerable versions of its build tools, so `evidence/package.json` overrides them
+(vite 6, SvelteKit 2.70+, ECharts 6 and others) and `evidence/scripts/patch-deps.mjs` makes them
+build with Evidence's Svelte 4 before every build. Svelte 5, zod 4 and SvelteKit 3 do not work
+with Evidence 40, so their alerts stay open. When Evidence updates, drop the overrides and
+patches it no longer needs.
+
 ### Incremental cursors
 
 sim-split's Firestore `updatedAt` is a server timestamp (enforced by its security rules), so
@@ -220,7 +228,7 @@ Workflows are thin callers of reusable workflows in [mazino2d/github-workflows](
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | PR + push `main` | `lint`: pre-commit + `dag.render --check`; `dbt` (local, dev environment): dlt ingest + `dbt build` into `ci_<run>_*` datasets in the dev project, then drops them; `dashboard`: `npm ci` in `evidence/` when it changed, so a lockfile out of sync fails on the PR; actionlint + CodeQL |
+| `ci.yml` | PR + push `main` | `lint`: pre-commit + `dag.render --check`; `dbt` (local, dev environment): dlt ingest + `dbt build` into `ci_<run>_*` datasets in the dev project, then drops them; `dashboard`: `npm ci` and `scripts/patch-deps.mjs` in `evidence/` when it changed, so a lockfile out of sync or a dependency the build can no longer patch fails on the PR; actionlint + CodeQL |
 | `docs.yml` | PR (build only) + push `main` | build MkDocs + dbt docs (`--no-compile --empty-catalog`: lineage and YAML docs only, no BigQuery access), deploy to GitHub Pages |
 | `dag-task.yml` | called by `dag-*.yml` | run one DAG task in one environment at one ref |
 | `dag-*.yml` | cron + push `main` (dev) + push `v*` tag (prd) + manual (generated) | one pipeline per cron task, a job chain per environment |

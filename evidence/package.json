@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "sources": "evidence sources",
-    "build": "evidence build && node scripts/duckdb-from-cdn.mjs",
-    "build:strict": "evidence build:strict && node scripts/duckdb-from-cdn.mjs",
-    "dev": "evidence dev"
+    "build": "node scripts/patch-deps.mjs && evidence build && node scripts/duckdb-from-cdn.mjs",
+    "build:strict": "node scripts/patch-deps.mjs && evidence build:strict && node scripts/duckdb-from-cdn.mjs",
+    "dev": "node scripts/patch-deps.mjs && evidence dev"
   },
   "engines": {
     "node": ">=22"
@@ -15,5 +15,21 @@
     "@evidence-dev/bigquery": "^2.0.12",
     "@evidence-dev/core-components": "^5.0.0",
     "@evidence-dev/evidence": "^40.1.8"
+  },
+  "overrides": {
+    "@sveltejs/adapter-static": "^3.0.11",
+    "@sveltejs/kit": "^2.70.4",
+    "@vitest/coverage-v8": "^4.1.12",
+    "cookie": "^0.7.2",
+    "echarts": "^6.1.0",
+    "minimatch@9": "^11.0.33",
+    "nanoid@3": "^3.3.20",
+    "nanoid@4": "^5.1.16",
+    "parse5": "^8.1.1",
+    "prismjs": "^1.30.0",
+    "trim": "^0.0.3",
+    "uuid": "^11.1.1",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
   }
 }
